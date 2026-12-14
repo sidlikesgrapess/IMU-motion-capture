@@ -5,12 +5,13 @@ measure the orientation of 15 body segments. A Python host fuses them with the p
 on the chest (ARCore) and, optionally, the face blendshapes of an iPhone on a helmet boom (Epic's Live Link Face app) into a
 skeleton pose at 100 Hz. The pose goes to a live viewer, Blender, VMC receivers (VSeeFace, VNyan), or into a BVH file.
 
-**Status in one line:** the host software, the simulator and the firmware and phone-app sources exist and the host runs
-end to end on simulated data. **No hardware has been built, and the firmware and the phone apps have never run on a
-device.** See the status table below.
+**Status:** the host software, the simulator and the firmware and phone-app sources exist, and the host runs end to
+end on simulated data. **One arm has been built and tested on real hardware, with inverse kinematics; measured yaw
+drift is about 2 degrees per minute per node.** The other body segments, the full 15-node radio chain and the phones
+have not been tested on hardware yet. See the status table below.
 
 The binding design document is [`SPEC.md`](SPEC.md). Everything is checked against the simulator first, because the
-hardware does not exist yet.
+full suit is not built yet.
 
 ## Architecture
 
@@ -127,16 +128,16 @@ number in `SPEC.md` section 10 can only be measured on real parts.
 | # | Milestone | State |
 | --- | --- | --- |
 | M1 | `math3d` and tests | Built and tested (host). |
-| M2 | Node firmware | Builds (reported in `docs/notes/firmware.md`) and has native unit tests. **Needs hardware**: yaw drift under 1 degree per minute, 90 degree turns within 2 degrees. Not run on a device. |
-| M3 | ESP-NOW chain | Receiver and node firmware build; TDMA and airtime worked out on paper (`docs/firmware.md`). **Needs hardware**: 99 % delivery for 15 nodes, skew under 1 ms. The 6 Mbps broadcast rate setting is unverified on a classic ESP32. |
+| M2 | Node firmware | Builds (reported in `docs/notes/firmware.md`) and has native unit tests. **Run on real hardware** in the arm: yaw drift about 2 degrees per minute per node (target under 1). The 90 degree turn check (within 2 degrees) is not measured yet. |
+| M3 | ESP-NOW chain | Receiver and node firmware build; TDMA and airtime worked out on paper (`docs/firmware.md`). **Needs the full suit**: 99 % delivery for 15 nodes and skew under 1 ms are not measured yet. The 6 Mbps broadcast rate setting is unverified on a classic ESP32. |
 | M4 | Record and replay | Built and tested in the simulator: `.mclg` format, `record.py`, `replay.py`, `--check-determinism`. |
 | M5 | Calibration, skeleton, viewer | Built and tested in the simulator (N, B, C poses, random mounts and yaw frames; see `docs/calibration.md` for the measured error). |
 | M6 | Phone ingestion and sync | Host side built and tested in the simulator. Android app: written, **not compiled**; iOS app: written, **never compiled** and shelved (no Mac; the iPhone sends its face with Live Link Face, built and tested on byte vectors only, never with a real iPhone). **Needs hardware** for the real phones. |
 | M7 | Root KF, contacts, drift | Built and tested in the simulator; numbers above. A solver revision is in progress. The 5 m square, stairs, jump and no-phone fallback figures are simulator-only. |
 | M8 | Outputs | VMC, BVH, MPOS and the Blender add-on built and tested (add-on integration test runs only if a Blender is available). Not checked against a real VSeeFace or VNyan receiver. |
 
-Not built or not verified anywhere: reading real MPU6050 data, the radio chain, the 15-node body mount, real ARCore and
-ARKit tracking, FSR insole input, long-duration drift on a real body.
+Not built or not verified yet: the radio chain at 15 nodes, the full 15-node body mount, real ARCore and ARKit
+tracking, FSR insole input, long-duration drift on a real body.
 
 Known issue found while writing these docs: in one live run (`sim_stream.py` plus `run_live.py` with no calibration
 marks) the status line reported `feed error: IndexError: index -131 is out of bounds for axis 0 with size 1` repeatedly
