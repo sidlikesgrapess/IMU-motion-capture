@@ -26,9 +26,16 @@ power on -> sync check -> start run_live (records a log) -> calibration poses ->
    1 Hz blink until it hears the receiver.
 2. Plug the receiver into the PC. Place it high with line of sight to the dancer.
 3. Chest phone (OnePlus 11) on the chest harness, portrait, top edge up, screen against the chest, rear camera forward
-   (`android/HeadCapAndroid/README.md`). Optional iPhone on the helmet boom. Both phones on the same 5 GHz Wi-Fi as the PC.
+   (`android/HeadCapAndroid/README.md`). Optional iPhone on the helmet boom for the face (step 3b). The phones and the PC on the same 5 GHz Wi-Fi.
 4. Start the phone apps and press **Start**. The Android app shows `Tracking: TRACKING` and `HCAP state: 2 normal` when it is ready.
    Fill in the PC's IP address, or leave it empty so the app learns it from the first ping.
+   The iPhone does not run our app (`ios/HeadCap` is shelved): see the next step.
+
+   **iPhone face (Live Link Face).** Install Epic's free *Live Link Face* app. In its Live Link settings add a target with
+   the PC's IP address and port **11111** (the default; `face.port` in `network.yaml`), stream in the **ARKit** mode (not
+   MetaHuman Animator), and start streaming. Allow UDP 11111 inbound for Python in the Windows firewall. The face needs no
+   calibration and no clock sync: the host timestamps each packet on arrival. The iPhone gives the face only, no head
+   position or rotation; the head follows its IMU node. Details and the packet format: `docs/notes/livelinkface.md`.
 
 ## 2. Start the host and check synchronisation
 
@@ -42,6 +49,8 @@ cd host
   (default directory `recordings\`, change with `--bvh-dir`).
 * Phones appear as soon as their packets arrive; the host pings them for clock sync. Add `--phone-addr DEV=IP`
   (DEV = 0 iPhone, 1 Android) if a phone does not show up. Use `--no-phones` if you capture without phones.
+* Live Link Face needs no flag: the host listens on UDP 11111 whenever `face.enabled` is true in `network.yaml`
+  (`--no-phones` turns it off too). The status line shows `face N` (packets so far) once the iPhone streams.
 * The status line shows per-source rates. Check before calibrating:
   * **All 15 nodes** are listed, each at about 100 samples/s, with little or no loss.
   * Phone(s) at the app's send rate, tracking normal.
@@ -146,7 +155,8 @@ into the live view (`viz.py --log` shows it; for the add-on, use the BVH route a
 
 Turn on the VMC receiver in the receiving program on port 39539. If the avatar's left and right are swapped, mirror in
 the receiver. VMC options (root mode, blendshape names, rest arm angle) are under `outputs.vmc` in `network.yaml`.
-Face blendshapes go out only when the iPhone (or the experimental Android face feature) supplies them.
+Face blendshapes go out only when the iPhone (Live Link Face) or the experimental Android face feature supplies them;
+they stop 0.5 s after the last face packet.
 
 ## 7. End of session
 
@@ -168,6 +178,7 @@ Face blendshapes go out only when the iPhone (or the experimental Android face f
 | Orientation drifts over minutes | Yaw drift of the 6-axis fusion (no magnetometer). The drift correction needs the phone and hinge joints; keep the chest phone tracking. Without a phone the drift is only limited by the joint constraints and priors. Recalibrate when it gets large. A node that is still warming up drifts more: let the suit warm up for a few minutes before calibrating. |
 | Root position drifts or jumps | Phone not tracking (`limited` or `not available`), poor light, or the camera is covered. Without a phone, root position drifts; replay with `--no-phone` shows the fallback accuracy. |
 | Feet slide or sink | Contact detection thresholds in `solver.yaml` (`contacts`). Tune by replaying the same log. |
+| No face on the avatar, status line has no `face N` | The app's target is not this PC or not port 11111, a different network, or the firewall blocks UDP 11111 for Python. The app must stream in ARKit mode. |
 | Phone does not appear on the host | Different network or Wi-Fi 2.4 GHz with client isolation. Firewall: allow UDP 39540 inbound for Python. iOS: "Local Network" permission must be allowed. Pass `--phone-addr DEV=IP`. Check the host IP typed in the app. |
 | Phone clock offset jumps | Packets arriving in bursts (poor Wi-Fi). Use 5 GHz close to the router. |
 | Phone app stops when the screen locks | Android: battery setting "Unrestricted" for HeadCap; see its README. |

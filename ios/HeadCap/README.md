@@ -5,6 +5,10 @@ runs face tracking at the same time (`ARWorldTrackingConfiguration.userFaceTrack
 the app sends one **HCAP v2** UDP packet (296 B, `device = 0`) to the host on port **39540**, and it answers **HPNG** time-sync
 pings on port **39541** with **HPOG**. Wire formats: `SPEC.md` §5.4 / §5.5 (binding).
 
+> **Shelved.** There is no Mac, so the iPhone now streams its face with Epic's Live Link Face app (`docs/workflow.md`,
+> `docs/notes/livelinkface.md`). This app stays in the repository, unmaintained: the host still accepts its HCAP stream, but
+> the helmet `iphone17` entry in `config/network.yaml` is idle.
+>
 > **Status: written but never compiled or run.** It was authored on Windows with no Mac available. Treat the first
 > build as a bring-up: expect to fix a few compile errors. See `docs/notes/ios.md` for the list of unverified assumptions.
 

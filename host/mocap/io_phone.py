@@ -34,6 +34,7 @@ from .protocol import (
     HPNG_SIZE,
     HPOG_MAGIC,
     HPOG_SIZE,
+    SRC_FACE,
     SRC_HCAP,
     SRC_HPOG,
     SRC_PHONE_TAG,
@@ -277,8 +278,23 @@ class Pinger:
             self._stop.wait(min(MAX_WAIT_S, max(0.0, wait_us / US_PER_S)))
 
 
+class _FaceRouter:
+    """Forwards every Live Link Face datagram (decoded and validated by ingest) as ``SRC_FACE``."""
+
+    def __init__(self, sink: RecordSink) -> None:
+        self._sink = sink
+
+    def on_datagram(self, data: bytes, addr: tuple[str, int], t_host_us: int) -> None:
+        self._sink(SRC_FACE, t_host_us, bytes(data))
+
+
 class PhoneIO:
-    """Listener + pinger on one socket; ``bind_port`` / ``ping_port`` override config (tests)."""
+    """HCAP listener + pinger on one socket, and the Live Link Face listener on another.
+
+    ``bind_port`` / ``ping_port`` override config (tests); with ``bind_port`` the face socket binds
+    an ephemeral port, else ``network.face.port``.  The face listener exists only if
+    ``network.face.enabled`` (``face_port`` is ``None`` otherwise).
+    """
 
     def __init__(
         self,
@@ -294,6 +310,19 @@ class PhoneIO:
         self.sock = open_udp_socket(network.udp, bind_port)
         self.port: int = self.sock.getsockname()[1]
         self.listener = UdpListener(self.sock, self.router, clock)
+        self.face_sock: socket.socket | None = None
+        self.face_listener: UdpListener | None = None
+        self.face_port: int | None = None
+        if network.face.enabled:
+            try:
+                self.face_sock = open_udp_socket(
+                    network.udp, 0 if bind_port is not None else network.face.port
+                )
+            except OSError:
+                self.sock.close()
+                raise
+            self.face_port = self.face_sock.getsockname()[1]
+            self.face_listener = UdpListener(self.face_sock, _FaceRouter(sink), clock)
         self.pinger = (
             Pinger(
                 self.sock,
@@ -309,6 +338,8 @@ class PhoneIO:
     def start(self) -> None:
         """Start the listener and, if enabled, the pinger."""
         self.listener.start()
+        if self.face_listener is not None:
+            self.face_listener.start()
         if self.pinger is not None:
             self.pinger.start()
 
@@ -318,3 +349,6 @@ class PhoneIO:
             self.pinger.stop()
         self.listener.stop()
         self.sock.close()
+        if self.face_listener is not None and self.face_sock is not None:
+            self.face_listener.stop()
+            self.face_sock.close()

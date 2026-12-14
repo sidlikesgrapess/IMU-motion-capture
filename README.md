@@ -2,8 +2,8 @@
 
 A low-cost full-body motion capture system for dance. Fifteen small wireless sensor nodes (ESP32 plus MPU6050 IMU)
 measure the orientation of 15 body segments. A Python host fuses them with the position tracking of an Android phone
-on the chest (ARCore) and, optionally, an iPhone on a helmet boom (ARKit, with face blendshapes) into a skeleton pose at
-100 Hz. The pose goes to a live viewer, Blender, VMC receivers (VSeeFace, VNyan), or into a BVH file.
+on the chest (ARCore) and, optionally, the face blendshapes of an iPhone on a helmet boom (Epic's Live Link Face app) into a
+skeleton pose at 100 Hz. The pose goes to a live viewer, Blender, VMC receivers (VSeeFace, VNyan), or into a BVH file.
 
 **Status in one line:** the host software, the simulator and the firmware and phone-app sources exist and the host runs
 end to end on simulated data. **No hardware has been built, and the firmware and the phone apps have never run on a
@@ -25,6 +25,7 @@ hardware does not exist yet.
  |  io_serial -> timesync -> buffers -> calibration -> drift -> FK skeleton -> root KF       |
  |                            ^                                  contacts, chain            |
  |  io_phone  (UDP 39540 HCAP, pings 39541) --------------------+                           |
+ |            (UDP 11111 Live Link Face: face blendshapes) -----+                           |
  |                                                                                          |
  |  PoseFrame @ 100 Hz -> OutputHub -> MPOS (UDP 39560) -> Blender add-on, tools/viz.py     |
  |                                  -> VMC / OSC (UDP 39539) -> VSeeFace, VNyan, Unity      |
@@ -33,11 +34,11 @@ hardware does not exist yet.
  +------------------------------------------------------------------------------------------+
       ^                                         ^
       | UDP / 5 GHz Wi-Fi                       | UDP / 5 GHz Wi-Fi
- OnePlus 11, chest, ARCore                 iPhone 17, helmet boom, ARKit
- (root position, absolute yaw)             (face blendshapes, head pose), optional
+ OnePlus 11, chest, ARCore                 iPhone 17, helmet boom, Live Link Face app
+ (root position, absolute yaw)             (face blendshapes only), optional
 ```
 
-Either phone, both, or neither may be present; the host runs in all four cases (it is less accurate in root position
+The Android phone, the face stream, both, or neither may be present; the host runs in all four cases (it is less accurate in root position
 and yaw without phones). Without hardware, `host/mocap/sim` produces the same byte streams from simulated dance motion.
 
 Conventions (`SPEC.md` section 3): Hamilton quaternions (w, x, y, z), world frame W is Z-up in metres, the subject faces
@@ -53,11 +54,11 @@ Conventions (`SPEC.md` section 3): Hamilton quaternions (w, x, y, z), world fram
 | `firmware/node/` | Sensor node, PlatformIO. Vendored VQF fusion |
 | `firmware/receiver/` | ESP-NOW receiver and UART bridge, PlatformIO |
 | `android/HeadCapAndroid/` | OnePlus 11 app (Kotlin, ARCore), HCAP v2 over UDP |
-| `ios/HeadCap/` | iPhone app (Swift, ARKit), XcodeGen project |
+| `ios/HeadCap/` | iPhone app (Swift, ARKit), XcodeGen project. **Shelved** (never built, no Mac); the iPhone runs Live Link Face instead |
 | `host/mocap/` | Host library: `math3d`, `protocol`, `calibration`, `skeleton`, `drift`, `contacts`, `root_kf`, `chain`, `pipeline`, `sim/`, `outputs/` |
 | `host/tools/` | `run_live.py`, `record.py`, `replay.py`, `viz.py`, `sim_stream.py`, `make_reference_logs.py`, `export_skeleton.py` |
 | `host/blender_addon/mocap_live/` | Blender add-on (live retargeting from MPOS) |
-| `host/tests/` | pytest suite (545 tests) |
+| `host/tests/` | pytest suite (565 tests) |
 | `logs/reference/` | Simulator-generated reference logs: `static`, `walk`, `jump` (with ground truth) |
 | `docs/` | Documentation, see below |
 
@@ -130,7 +131,7 @@ number in `SPEC.md` section 10 can only be measured on real parts.
 | M3 | ESP-NOW chain | Receiver and node firmware build; TDMA and airtime worked out on paper (`docs/firmware.md`). **Needs hardware**: 99 % delivery for 15 nodes, skew under 1 ms. The 6 Mbps broadcast rate setting is unverified on a classic ESP32. |
 | M4 | Record and replay | Built and tested in the simulator: `.mclg` format, `record.py`, `replay.py`, `--check-determinism`. |
 | M5 | Calibration, skeleton, viewer | Built and tested in the simulator (N, B, C poses, random mounts and yaw frames; see `docs/calibration.md` for the measured error). |
-| M6 | Phone ingestion and sync | Host side built and tested in the simulator. Android app: written, **not compiled**; iOS app: written, **never compiled** (no Mac). **Needs hardware** for the real phones. |
+| M6 | Phone ingestion and sync | Host side built and tested in the simulator. Android app: written, **not compiled**; iOS app: written, **never compiled** and shelved (no Mac; the iPhone sends its face with Live Link Face, built and tested on byte vectors only, never with a real iPhone). **Needs hardware** for the real phones. |
 | M7 | Root KF, contacts, drift | Built and tested in the simulator; numbers above. A solver revision is in progress. The 5 m square, stairs, jump and no-phone fallback figures are simulator-only. |
 | M8 | Outputs | VMC, BVH, MPOS and the Blender add-on built and tested (add-on integration test runs only if a Blender is available). Not checked against a real VSeeFace or VNyan receiver. |
 
@@ -155,11 +156,12 @@ and `skipped N ticks`. This was seen while other solver work was being edited, s
 | [`docs/protocol.md`](docs/protocol.md) | Wire formats in detail |
 | [`docs/solver.md`](docs/solver.md) | Solver (drift, contacts, root filter), being written |
 | [`android/HeadCapAndroid/README.md`](android/HeadCapAndroid/README.md) | Build and use the Android app |
-| [`ios/HeadCap/README.md`](ios/HeadCap/README.md) | Build the iOS app (and what to do without a Mac) |
+| [`docs/notes/livelinkface.md`](docs/notes/livelinkface.md) | iPhone face stream (Live Link Face): packet format, sources, design |
+| [`ios/HeadCap/README.md`](ios/HeadCap/README.md) | The shelved own iOS app |
 | [`docs/notes/`](docs/notes) | Per-component deviations, assumptions and open issues |
 
 ## Hardware at a glance
 
 15 x ESP32 DevKit V1 with a GY-521 (MPU6050), a 1S LiPo, a low-dropout 3.3 V regulator (the board's AMS1117 cannot run
 from a LiPo), a switch and a charger each, one more DevKit as the receiver, OnePlus 11 on the chest, optionally an
-iPhone 17 on a helmet. Details in [`docs/hardware.md`](docs/hardware.md).
+iPhone 17 on a helmet (face only, Live Link Face). Details in [`docs/hardware.md`](docs/hardware.md).

@@ -17,6 +17,12 @@ phone_sync:
   window_s: 30.0               # sliding window of ping results
   min_samples: 3               # minimum HPOG replies before the offset is trusted
 
+# iPhone face stream: Epic's Live Link Face app (docs/notes/livelinkface.md) sends UDP datagrams to
+# this host.  In the app: Live Link target = this PC's IP, this port.  Fills PoseFrame.blendshapes.
+face:
+  enabled: true
+  port: 11111                  # the app's default
+
 # Pose stream to the Blender add-on / viz.py (MPOS v1, SPEC section 5.6).
 mpos:
   enabled: true
@@ -91,6 +97,8 @@ phones:
       - [ 0.0, 1.0, 0.0]
     p_seg_phone: [0.0, -0.12, 0.10]    # placeholder: ~12 cm in front of, 10 cm above the chest-segment origin (mid-sternum; 0.25 was above the neck)
 
+  # SHELVED (the iPhone now runs Live Link Face, the `face:` section above, and sends no HCAP):
+  # this entry only matters if the HeadCap iOS app (ios/HeadCap) is used again, else it is idle.
   # iPhone 17 on a helmet boom, portrait, top edge up, screen facing the wearer's face, rear camera
   # looking forward.  Camera +X = wearer down, +Y = wearer right, +Z = wearer back
   # (matrix taken from ios/HeadCap/README.md, not verified on a real mount).

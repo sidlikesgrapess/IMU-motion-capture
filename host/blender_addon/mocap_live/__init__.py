@@ -29,8 +29,11 @@ if bpy is not None:
 
     @persistent  # type: ignore[untyped-decorator]
     def _on_load(_dummy: object = None) -> None:
-        """A loaded file invalidates object references: stop listening."""
+        """A loaded file invalidates object references: stop listening, drop saved status."""
         live.shutdown()
+        for scene in bpy.data.scenes:
+            scene.mocap_live.status = live.STATUS_STOPPED
+            scene.mocap_live.fps = 0.0
 
     def register() -> None:
         settings.register()

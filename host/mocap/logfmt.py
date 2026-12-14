@@ -7,7 +7,8 @@ Layout (little endian)::
 
 Sources (constants live in :mod:`mocap.protocol`): 0 receiver frame (COBS-decoded, CRC included),
 1 HCAP datagram, 2 HPOG datagram, 3 event (UTF-8 JSON object with an ``"event"`` key),
-4 phone source tag (JSON event ``{"event": "phone_addr", ...}``).
+4 phone source tag (JSON event ``{"event": "phone_addr", ...}``),
+5 Live Link Face datagram (raw bytes of the iPhone face stream, ``docs/notes/livelinkface.md``).
 
 Events are serialised canonically (sorted keys, compact separators) so that identical event
 dictionaries always produce identical bytes -- "same log in -> bit-identical output" starts here.

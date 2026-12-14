@@ -65,6 +65,7 @@ EXPECTED_CHECKS = (
     "record_keyframes_from_packet_time",
     "blendshapes_to_shape_keys",
     "rigify_preset_retargets_t_pose_rig",
+    "status_reset_on_file_load",
     "unregister_is_clean",
     "bvh_import_orientation_and_counts",
 )

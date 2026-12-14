@@ -645,10 +645,12 @@ class LiveLoop:
         view.set_animated(True)
         self.canvas.mpl_connect("draw_event", self._on_draw)
         self.canvas.mpl_connect("close_event", lambda _event: self.stop())
-        # GUI timers re-arm after the callback ends, so a timer at the frame period would run at
-        # well below ``fps``: tick fast and let ``step`` skip the ticks that are not yet due.
+        # GUI timers re-arm after the callback ends and (Windows) fire on a ~15.6 ms grid, so a
+        # timer at the frame period would run at well below ``fps``: tick fast and let ``step``
+        # skip the ticks that are not yet due; ``_due`` advances by whole periods (not from "now")
+        # so late ticks are made up for and the average rate is ``fps``.
         self._period_s = 1.0 / fps
-        self._last_step = -math.inf
+        self._due = -math.inf
         self.timer = self.canvas.new_timer(interval=TIMER_TICK_MS)
         self.timer.add_callback(self.step)
 
@@ -678,9 +680,11 @@ class LiveLoop:
         now = time.monotonic()
         if self.view.fig.canvas is not self.canvas:  # the window was closed under the timer
             self.stop()
-        if not self.running or now - self._last_step < self._period_s:
+        if not self.running or now < self._due:
             return
-        self._last_step = now
+        self._due = (
+            self._due + self._period_s if now - self._due < self._period_s else now + self._period_s
+        )
         panel = now - self._last_panel >= PANEL_REFRESH_S
         more = pump(self.source, self.view, panel=panel)
         self.n_steps += 1

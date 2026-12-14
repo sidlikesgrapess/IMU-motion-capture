@@ -424,6 +424,13 @@ class Calibration:
             raise CalibrationError("not a calibration file")
         if d.get("version") != CALIB_FILE_VERSION:
             raise CalibrationError(f"unsupported calibration version {d.get('version')}")
+        try:
+            return cls._build(d)
+        except KeyError as e:
+            raise CalibrationError(f"malformed calibration file: missing key {e.args[0]!r}") from e
+
+    @classmethod
+    def _build(cls, d: Mapping[str, Any]) -> Calibration:
         nodes = [
             NodeCalibration(
                 node_id=int(n["node_id"]),

@@ -11,6 +11,12 @@ that stream. All outputs are configured under `network:` in `config/network.yaml
 | BVH file | `outputs/bvh.py` | off, `recordings/` | Blender, MotionBuilder, any BVH importer |
 | Viewer | `tools/viz.py` | - | stick figure, live or offline |
 
+Face blendshapes (52, ARKit order) in `PoseFrame.blendshapes` come from the iPhone running Live Link Face
+(`network.face`, UDP 11111, `docs/notes/livelinkface.md`) and ride along in MPOS (flag bit 0) and VMC
+(`/VMC/Ext/Blend/Val`, `send_blendshapes`). Target in the app: this PC's IP, port 11111, ARKit mode. They are stamped with the
+host arrival time, not synchronised to the body (the face may lead or lag by a few tens of ms), and stop 0.5 s after the last
+packet. BVH has no face channels.
+
 World convention (SPEC section 3): W is Z-up in metres, the subject faces -Y, the subject's left is +X.
 
 ## Python API

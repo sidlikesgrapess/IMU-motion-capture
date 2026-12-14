@@ -381,3 +381,28 @@ def test_live_loop_blits_between_panel_refreshes() -> None:
     time.sleep(0.002)
     loop.step()
     assert canvas.blits == 3 and not loop.running
+
+
+def test_live_loop_reaches_target_rate_on_coarse_timer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ticks on a 15.6 ms grid (Windows timer) still give ``fps`` steps/s on average."""
+    fig, view = make_view()
+    clock = [100.0]
+    monkeypatch.setattr(viz.time, "monotonic", lambda: clock[0])
+
+    class Canvas:
+        def mpl_connect(self, *_a):
+            return 0
+
+        def new_timer(self, interval):
+            return type("T", (), {"add_callback": lambda *_a: None, "stop": lambda *_a: None})()
+
+        def draw_idle(self):
+            pass
+
+    fig.canvas = Canvas()  # type: ignore[assignment]
+    loop = viz.LiveLoop(viz.FrameSource(), view, fps=30.0)
+    monkeypatch.setattr(viz, "pump", lambda *_a, **_k: True)
+    for _ in range(round(10 / 0.0156)):
+        clock[0] += 0.0156
+        loop.step()
+    assert loop.n_steps == pytest.approx(300, abs=3)

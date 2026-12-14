@@ -246,6 +246,7 @@ Record, 12 B header (`<BBHQ`) followed by `payload_len` bytes:
 | 2 | raw HPOG datagram (24 B) |
 | 3 | event: UTF-8 JSON object with an `"event"` key (compact, sorted keys) |
 | 4 | phone source tag: UTF-8 JSON with an `"event"` key (`"phone_addr"`), written when a phone's source address is first seen |
+| 5 | Live Link Face datagram, raw bytes as received on `face.port` (extension of SPEC 5.7; layout in `docs/notes/livelinkface.md`) |
 
 Records are written in arrival order.  A reader tolerates a truncated tail (a crash mid-write):
 complete records are returned and `MclgReader.truncated` is set.

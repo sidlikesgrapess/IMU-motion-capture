@@ -347,6 +347,11 @@ def test_body_negative_ratio(raw: dict[str, dict[str, Any]]) -> None:
     _expect(raw, "ratios must be")
 
 
+def test_body_missing_ratio(raw: dict[str, dict[str, Any]]) -> None:
+    del raw["body"]["ratios"]["foot_length"]
+    _expect(raw, "missing required entries.*foot_length")
+
+
 def test_network_ports(raw: dict[str, dict[str, Any]]) -> None:
     raw["network"]["udp"]["hcap_port"] = 70000
     _expect(raw, "not a valid port")

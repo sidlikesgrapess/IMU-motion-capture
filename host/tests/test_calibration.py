@@ -192,6 +192,10 @@ def test_save_load_round_trip(cfg: Config, tmp_path) -> None:  # type: ignore[no
     assert back.nodes[4].heading_pose == cal.nodes[4].heading_pose
     with pytest.raises(C.CalibrationError):
         C.Calibration.from_dict({"format": "x"})
+    d = cal.to_dict()
+    del d["nodes"][0]["q_off"]
+    with pytest.raises(C.CalibrationError, match="q_off"):
+        C.Calibration.from_dict(d)
 
 
 def test_calib_event_schema() -> None:

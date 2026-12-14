@@ -42,11 +42,15 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from .buffers import ImuBuffer, InsertResult, PhoneBuffer
+import numpy as np
+
+from .buffers import FloatArray, ImuBuffer, InsertResult, PhoneBuffer
 from .config import US_PER_MS, Config
+from .livelink import decode_livelink_face
 from .logfmt import MclgRecord
 from .protocol import (
     SRC_EVENT,
+    SRC_FACE,
     SRC_HCAP,
     SRC_HPOG,
     SRC_PHONE_TAG,
@@ -75,6 +79,7 @@ KIND_PHONE_RELOCK = "phone_relock"
 KIND_PHONE_WORLD_RESET = "phone_world_reset"
 KIND_PHONE_ADDR = "phone_addr"
 KIND_NODE_RESTART = "node_restart"
+FACE_MAX_AGE_US: int = 500_000  #: a face frame older than this is no longer reported
 RX_FLUSH_BATCH: int = 32  #: parked samples stamped per fed record once the clock is ready
 
 
@@ -133,6 +138,7 @@ class IngestCounters:
     n_hpog: int = 0
     n_events: int = 0
     n_phone_tags: int = 0
+    n_face: int = 0  #: Live Link Face frames
     n_decode_errors: int = 0  #: malformed rx frame / HCAP / HPOG / event payloads
     n_unknown_source: int = 0
     n_bad_node: int = 0  #: SAMPLE with node_id outside 0..14
@@ -179,6 +185,7 @@ class Ingest:
         self._phone_buf: dict[int, PhoneBuffer] = {}
         self._phone_clk: dict[int, PhoneClock] = {}
         self._phone_addr: dict[int, str] = {}
+        self._face: tuple[int, FloatArray] | None = None  # (arrival us, (52,) blendshapes)
         self._rx_pending: deque[_PendingRx] = deque()
         self._rx_flush: deque[_PendingRx] = deque()  # released by a ready clock, stamped in batches
         self._phone_pending: dict[int, deque[_PendingPhone]] = {}
@@ -209,6 +216,8 @@ class Ingest:
             self._on_event(t, payload)
         elif source == SRC_PHONE_TAG:
             self._on_phone_tag(t, payload)
+        elif source == SRC_FACE:
+            self._on_face(t, payload)
         else:
             self.counters.n_unknown_source += 1
         self._drain_rx_flush()
@@ -272,6 +281,13 @@ class Ingest:
     def phone_addrs(self) -> Mapping[int, str]:
         """Last known ``ip:port`` of every phone (from the logged ``phone_addr`` tags)."""
         return self._phone_addr
+
+    def face_blendshapes(self) -> FloatArray | None:
+        """Latest Live Link Face blendshapes (52, ARKit order), ``None`` if none arrived in the last
+        ``FACE_MAX_AGE_US`` of log time.  Stamped with the host arrival time (no clock sync)."""
+        if self._face is None or self.now_us - self._face[0] > FACE_MAX_AGE_US:
+            return None
+        return self._face[1]
 
     def n_pending(self) -> tuple[int, int]:
         """``(receiver samples, phone samples)`` currently parked."""
@@ -471,6 +487,16 @@ class Ingest:
             )
         if ready and self._phone_pending[device] and (became_ready or relocked):
             self._flush_phone_pending(device)
+
+    # ================================================================================ face
+    def _on_face(self, t: int, payload: bytes) -> None:
+        try:
+            pkt = decode_livelink_face(payload)
+        except ProtocolError:
+            self.counters.n_decode_errors += 1
+            return
+        self.counters.n_face += 1
+        self._face = (t, pkt.blendshapes.astype(np.float64))
 
     # ====================================================================== events and phone tags
     def _on_event(self, t: int, payload: bytes) -> None:

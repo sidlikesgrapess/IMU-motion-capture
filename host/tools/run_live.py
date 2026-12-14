@@ -401,6 +401,8 @@ class LiveSession:
         pb = sorted(p.ingest.phone_buffers.items())
         if pb:
             parts.append("phones " + ",".join(f"{d}:{b.stats().rate_hz:.0f}Hz" for d, b in pb))
+        if p.ingest.counters.n_face:
+            parts.append(f"face {p.ingest.counters.n_face}")
         f = self.last_frame
         if f is None:
             parts.append("no pose yet")

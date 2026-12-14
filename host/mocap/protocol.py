@@ -83,6 +83,7 @@ SRC_HCAP: int = 1
 SRC_HPOG: int = 2
 SRC_EVENT: int = 3
 SRC_PHONE_TAG: int = 4
+SRC_FACE: int = 5  #: Live Link Face UDP datagram (docs/notes/livelinkface.md)
 
 # ---- unit conversions
 Q14_ONE: int = 16384  #: Q14 scale: ``round(q * 16384)``

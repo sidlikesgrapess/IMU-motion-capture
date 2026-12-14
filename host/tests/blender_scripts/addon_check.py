@@ -397,6 +397,25 @@ def rigify_preset_retargets_t_pose_rig():
     )
 
 
+# ------------------------------------------------------------------------- stale status on load
+@check
+def status_reset_on_file_load():
+    import tempfile
+
+    import mocap_live.live as live
+
+    st = settings()
+    st.status = live.STATUS_LIVE
+    st.fps = 100.0
+    path = str(Path(tempfile.mkdtemp()) / "saved_live.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    st = settings()
+    assert st.status == live.STATUS_STOPPED, st.status
+    assert st.fps == 0.0, st.fps
+    return "reopened .blend shows Stopped / 0 packets/s"
+
+
 # ----------------------------------------------------------------------------- unregister cleanly
 @check
 def unregister_is_clean():

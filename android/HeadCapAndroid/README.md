@@ -5,8 +5,7 @@ for every camera frame. Each pose goes to the host as an **HCAP v2** UDP packet 
 **39540**). The app also answers the host's **HPNG** time-sync pings with **HPOG** on port **39541**. The wire formats are
 in `SPEC.md` §5.4 and §5.5.
 
-> Status: **not compiled yet.** The machine it was written on had no JDK or Android SDK. The JVM unit tests were also
-> not run. See `docs/notes/android.md` for what is unverified.
+> Status: **compiles, JVM unit tests pass (40), not yet run on a phone.** See `docs/notes/android.md` for what is unverified.
 
 ## 1. Build and install from Windows
 

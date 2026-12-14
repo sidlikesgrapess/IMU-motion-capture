@@ -2,14 +2,20 @@
 
 ## Build status
 
-- **Not compiled, unit tests not run.** The authoring machine had no JDK, Android SDK or Gradle (`ANDROID_HOME`/`JAVA_HOME`
-  unset, no `%LOCALAPPDATA%\Android\Sdk`, no Android Studio JBR, no `java.exe`). Following instructions, nothing was installed.
-- No `gradlew`/`gradle-wrapper.jar` was generated (the wrapper jar can only come from a Gradle install or a download).
-  `gradle/wrapper/gradle-wrapper.properties` pins Gradle 8.11.1. Android Studio syncs without the jar; README §1 explains how to create the wrapper.
+- **Compiled and unit-tested (2026-12-11).** The toolchain was installed afterwards: Microsoft OpenJDK 17.0.21 (winget),
+  Android SDK command-line tools + `platform-tools`, `platforms;android-35`, `build-tools;35.0.0` in `%LOCALAPPDATA%\Android\Sdk`,
+  and the Gradle wrapper (`gradlew`, `gradle-wrapper.jar`) generated with Gradle 8.11.1.
+  `gradlew assembleDebug testDebugUnitTest` succeeded on the first try with **no source changes**: 40 JVM tests pass
+  (YuvToArgb 5, ArkitBlendshapes 4, FrameClock 7, HcapEncoder 10, Mat4 6, TimeSync 4, TrackingMapper 4), and `app-debug.apk` (about 47 MB) is built.
+  So the feared ARCore / MediaPipe / `ServiceCompat` API-name drift did not occur. Not yet run on a phone (see below).
+- Build environment quirk on this PC: Java's `Pipe.open()` (used by Gradle) fails with "Unable to establish loopback connection"
+  because `java.io.tmpdir` is the 8.3 short path `C:\Users\SIDDAR~1\...`, which breaks the Unix-domain socket it uses on Windows.
+  Fix: `set JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\jtmp` (any short, existing directory) before `gradlew`.
+  The Kotlin daemon prints the "Picked up JAVA_TOOL_OPTIONS" line to stderr, which Gradle logs as a harmless `e:` line
+  ("daemon has terminated unexpectedly ... Kotlin compile daemon is ready"); compilation still succeeds.
+- Command-line builds need `ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk` (or `local.properties`) and `JAVA_HOME` set to the JDK.
 - Versions are pinned from memory of releases known to exist: AGP 8.7.3, Kotlin 2.0.21, ARCore 1.47.0,
-  MediaPipe tasks-vision 0.10.14, androidx.core 1.13.1, JUnit 4.13.2, compileSdk 35. Expect possible small API or
-  compile fixes on the first build. The likeliest spots: ARCore `Config`/`CameraConfigFilter` setter names, MediaPipe
-  `FaceLandmarkerResult.faceBlendshapes()` (Optional), `ServiceCompat.startForeground`.
+  MediaPipe tasks-vision 0.10.14, androidx.core 1.13.1, JUnit 4.13.2, compileSdk 35. They all resolved and compiled as pinned.
 - What was verified: the HCAP/HPNG/HPOG **golden vectors** in the JVM tests were generated with Python
   `struct.pack('<4sBBBBB3xId16f52f', …)`. `host/mocap/protocol.py::unpack_hcap/unpack_hpng/unpack_hpog` decodes them back to the
   intended field values (checked with `host/.venv`). The Kotlin blendshape list was checked to be 52 unique names in sorted order,

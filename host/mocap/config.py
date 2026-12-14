@@ -44,6 +44,11 @@ MATRIX_ORTHO_TOL: float = 1e-4  #: tolerance for a rotation matrix given in YAML
 US_PER_MS: float = 1000.0
 US_PER_S: float = 1_000_000.0
 _MISSING: Any = object()
+#: ``body.yaml`` ratios that ``Skeleton.from_lengths`` reads.
+REQUIRED_RATIOS: tuple[str, ...] = (
+    "torso", "neck", "head", "shoulder_width", "hip_width", "upperarm", "forearm", "hand",
+    "thigh", "shin", "ankle_height", "foot_length",
+)  # fmt: skip
 
 
 class ConfigError(ValueError):
@@ -308,6 +313,8 @@ class BodyConfig:
     def validate(self) -> None:
         """Cross-field checks."""
         _check(self.height_m > 0, "height_m must be > 0")
+        missing = [k for k in REQUIRED_RATIOS if k not in self.ratios]
+        _check(not missing, f"ratios: missing required entries {missing}")
         _check(all(v > 0 for v in self.ratios.values()), "ratios must be > 0")
         bad = set(self.bone_length_overrides) - set(self.ratios)
         _check(not bad, f"bone_length_overrides: unknown name(s) {sorted(bad)}")
@@ -345,6 +352,14 @@ class PhoneSyncConfig:
     ping_hz: float
     window_s: float
     min_samples: int
+
+
+@dataclass(frozen=True)
+class FaceConfig:
+    """Live Link Face (iPhone face stream) listener; the iPhone sends to ``port`` of this host."""
+
+    enabled: bool
+    port: int
 
 
 @dataclass(frozen=True)
@@ -500,6 +515,7 @@ class NetworkConfig:
     mpos: MposConfig
     outputs: OutputsConfig
     phones: tuple[PhoneConfig, ...]
+    face: FaceConfig = FaceConfig(enabled=True, port=11111)
     raw: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
 
     def phone_by_device(self, device: int) -> PhoneConfig | None:
@@ -515,6 +531,7 @@ class NetworkConfig:
         for label, port in (
             ("udp.hcap_port", self.udp.hcap_port),
             ("udp.ping_port", self.udp.ping_port),
+            ("face.port", self.face.port),
             ("mpos.port", self.mpos.port),
             ("outputs.vmc.port", self.outputs.vmc.port),
         ):

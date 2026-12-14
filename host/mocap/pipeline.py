@@ -416,7 +416,7 @@ class Pipeline:
         for p in sorted(phones, key=lambda p: p.rt.cfg.role != "face_head"):
             if p.ev is not None and p.ev.valid and p.ev.blendshapes is not None:
                 return np.asarray(p.ev.blendshapes, dtype=np.float64)
-        return None
+        return self.ingest.face_blendshapes()
 
     # -------------------------------------------------------------------- uncalibrated
     def _uncalibrated_frame(
