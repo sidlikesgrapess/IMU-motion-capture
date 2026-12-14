@@ -1,0 +1,39 @@
+# config/body.yaml -- subject anthropometry (SPEC section 9.3 step 4, 9.4).
+#
+# Bone lengths = ratio * height, unless overridden below.  Ratios are Drillis & Contini (1966)
+# fractions of standing height H.  Lengths are in metres.  Skeleton geometry (rest offsets, N-pose)
+# is built from these by mocap/skeleton.py.
+
+height_m: 1.75
+
+ratios:
+  thigh: 0.245            # hip joint -> knee joint
+  shin: 0.246             # knee joint -> ankle joint
+  ankle_height: 0.039     # ankle joint -> floor
+  foot_length: 0.152      # heel -> toe tip
+  upperarm: 0.186         # shoulder joint -> elbow joint
+  forearm: 0.146          # elbow joint -> wrist joint
+  hand: 0.108             # wrist joint -> fingertip
+  shoulder_width: 0.259   # between the two shoulder joints
+  hip_width: 0.191        # between the two hip joints
+  head: 0.130             # neck joint -> top of head
+  neck: 0.052             # chest top -> neck joint (approximate, not in Drillis & Contini)
+  torso: 0.288            # pelvis joint -> chest top (approximate)
+
+# Per-subject measured lengths in metres replace ratio * height for the named entry.
+# Keys must be names from `ratios`.  Example:
+#   bone_length_overrides:
+#     thigh: 0.43
+#     forearm: 0.27
+bone_length_overrides: {}
+
+# Rest-pose geometry details used by mocap/skeleton.py that are not bone lengths (fractions are
+# dimensionless; `*_ratio` entries are fractions of height_m like `ratios`).  N-pose, W frame:
+# Z up, subject faces -Y, subject's left is +X.  The pelvis joint is the midpoint of the hip joints.
+geometry:
+  spine_fraction: 0.25           # pelvis joint -> spine joint, fraction of `torso`
+  chest_fraction: 0.50           # pelvis joint -> chest joint, fraction of `torso`
+  shoulder_drop_ratio: 0.012     # shoulder (glenohumeral) joints below the chest top
+  clavicle_inset_fraction: 0.15  # clavicle (shoulder bone) start, fraction of half shoulder width
+  heel_back_fraction: 0.22       # heel contact point behind the ankle, fraction of foot_length
+  ball_fraction: 0.73            # heel -> ball (toe joint) distance, fraction of foot_length

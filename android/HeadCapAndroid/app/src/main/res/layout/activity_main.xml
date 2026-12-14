@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF101214">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="HeadCap · ARCore → HCAP v2 (device=1)"
+            android:textColor="#FFFFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/hostIp"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Host IP (auto-fills from first ping)"
+                android:imeOptions="actionDone"
+                android:importantForAutofill="no"
+                android:inputType="text|textNoSuggestions"
+                android:singleLine="true"
+                android:textColor="#FFFFFFFF"
+                android:textColorHint="#88FFFFFF" />
+
+            <Button
+                android:id="@+id/startStop"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="96dp"
+                android:text="Start" />
+        </LinearLayout>
+
+        <Switch
+            android:id="@+id/backgroundMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="Keep tracking when screen is off / app hidden"
+            android:textColor="#FFDDDDDD" />
+
+        <Switch
+            android:id="@+id/faceToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="false"
+            android:text="EXPERIMENTAL: face blendshapes (front cam, MediaPipe)"
+            android:textColor="#FFDDAA66" />
+
+        <Button
+            android:id="@+id/lockButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Lock touch + dim (dance mode)" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textColor="#FFCCEECC"
+                android:textIsSelectable="false"
+                android:textSize="12sp" />
+        </ScrollView>
+
+        <SurfaceView
+            android:id="@+id/preview"
+            android:layout_width="120dp"
+            android:layout_height="213dp"
+            android:layout_gravity="center_horizontal" />
+    </LinearLayout>
+
+    <!-- Touch lock: swallows all touches (screen faces the chest while dancing). -->
+    <LinearLayout
+        android:id="@+id/lockOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F0000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/lockText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="Touch locked — streaming continues.\n\nTo unlock: drag from the BOTTOM-LEFT corner\nto the TOP-RIGHT corner."
+            android:textColor="#FF888888"
+            android:textSize="16sp" />
+    </LinearLayout>
+</FrameLayout>

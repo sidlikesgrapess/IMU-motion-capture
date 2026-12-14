@@ -1,0 +1,216 @@
+# config/solver.yaml -- host pipeline tuning (SPEC section 9).  No magic numbers in code: every
+# threshold, time constant and noise level used by calibration / drift / contacts / root_kf / chain
+# lives here.  Units are in the key names.  Unknown keys are rejected by mocap/config.py, so add
+# new keys to the matching dataclass there too.
+
+tick_hz: 100                   # solver tick (fixed grid, SPEC 9.2)
+latency_ms: 40.0               # every source is evaluated at t_tick - latency (SPEC 9.2)
+
+# ---------------------------------------------------------------------------------------------
+# Ingestion buffers and receiver/phone time mapping (SPEC 9.2, 5.3, 5.5).
+# ---------------------------------------------------------------------------------------------
+buffers:
+  capacity_s: 5.0              # ring-buffer length per source
+  stale_ms: 200.0              # newest sample older than (t_eval - stale_ms) -> source not valid
+  max_extrapolation_ms: 50.0   # hold/extrapolate at most this far past the newest sample
+  max_gap_ms: 100.0            # do not interpolate across gaps longer than this
+  phone_max_rate_hz: 120.0     # upper bound of the HCAP rate; sizes the phone ring
+  stats_window_s: 1.0          # window of the per-source rate / latency statistics
+
+timesync:
+  rx_fit_window_s: 10.0        # receiver-time -> host-time linear fit (TIME frames), sliding window
+  rx_fit_min_samples: 10
+  rx_fit_min_delay_fraction: 0.25   # keep this fraction of lowest-delay samples in the fit
+  rx_fit_max_drift_ppm: 200.0  # fits outside +-this are rejected as outliers
+  phone_offset_window_s: 30.0  # phone clock offset estimate: min-RTT sample within this window
+  phone_max_rtt_ms: 100.0      # ignore ping round trips longer than this
+  # --- receiver clock (TIME frames); defaults live in config.py, listed here for tuning -------
+  rx_fit_min_span_s: 2.0       # below this window span the drift is not estimated (0 ppm)
+  rx_fit_min_select: 5         # lowest-delay points used at least, whatever the fraction
+  rx_reject_delay_ms: 20.0     # later than the fit by this much: delay spike, not used
+  rx_reject_early_ms: 5.0      # earlier than the fit by this much: re-lock candidate
+  rx_relock_samples: 5         # consecutive consistent candidates that force a re-lock
+  rx_relock_consistency_ms: 10.0
+  rx_map_max_backstep_us: 2000.0   # emitted sample time may step back at most this much
+  rx_sample_max_latency_ms: 500.0  # plausibility of a mapped sample time vs its arrival
+  rx_sample_max_future_ms: 5.0
+  rx_pending_max_samples: 4096     # samples held while the receiver clock is not ready
+  rx_pending_max_ms: 2000.0
+  # --- phone clock (HPNG/HPOG) -----------------------------------------------------------------
+  phone_fit_fraction: 0.3      # lowest-RTT fraction of the window used for the offset/drift fit
+  phone_drift_min_span_s: 10.0
+  phone_max_drift_ppm: 200.0
+  phone_relock_ms: 500.0       # offset step that counts as a phone clock reset candidate
+  phone_relock_samples: 3
+  phone_map_max_backstep_us: 2000.0
+  phone_sample_max_latency_ms: 1000.0
+  phone_sample_max_future_ms: 20.0
+  phone_pending_max_samples: 512
+  phone_pending_max_ms: 3000.0
+
+# ---------------------------------------------------------------------------------------------
+# Calibration (SPEC 9.3).
+# ---------------------------------------------------------------------------------------------
+calibration:
+  still_duration_s: 3.0        # N-pose capture length
+  still_gyro_max_rads: 0.08    # per-node |gyro| mean above this -> subject is not still
+  still_quat_std_deg: 1.0      # per-node orientation std over the window above this -> not still
+  window_margin_s: 0.25        # trim this much from both ends of every calib_pose window
+  min_window_samples: 30       # fewer samples of a node inside a (trimmed) window -> capture unusable
+  outlier_k_mad: 4.0           # robust average: drop samples farther than k * MAD from the median
+  outlier_floor_deg: 0.5       #   ... but never reject samples closer than this to the median
+  heading:
+    min_rotation_deg: 15.0     # a node uses the pose whose rotation exceeds this (default 15 deg)
+    max_axis_tilt_deg: 35.0    # rotation axis tilted more than this out of horizontal -> low quality
+    min_quality_rotation_deg: 25.0   # below this the node is flagged "weak heading"
+    # Expected sign of the world-X component of the rotation vector of
+    #   Delta_i = q_s,i^pose (x) (q_s,i^N)^-1   (rotation vector, angle in [0, pi]).
+    # The horizontal projection of the rotation axis must map to +-X; the sign per segment and
+    # pose is listed here.  +1: axis along +X (subject's LEFT), -1: along -X.
+    # Derivation (W: Z up, subject faces -Y, R_x(t)(0,0,1) = (0,-sin t,cos t)):
+    #   * a part whose top moves forward (torso bows) rotates by +t about +X          -> +1
+    #   * a part that hangs down and swings forward (thigh flexion, arm raise) is
+    #     R_x(-t), i.e. axis -X                                                      -> -1
+    #   * a part that hangs down and swings backward (shin when the knee bends)      -> +1
+    #   * a foot rotating toe-down/heel-up (tiptoe), toe direction (0,-1,0)          -> +1
+    poses:
+      B:                       # "ski pose": knees bent, torso bowed 30-45 deg, arms forward ~90 deg
+        axis_sign:
+          pelvis: 1
+          chest: 1
+          head: 1
+          L_thigh: -1
+          R_thigh: -1
+          L_shin: 1
+          R_shin: 1
+          L_upperarm: -1
+          R_upperarm: -1
+          L_forearm: -1
+          R_forearm: -1
+          L_hand: -1
+          R_hand: -1
+      C:                       # "tiptoe": heel raise, covers the feet
+        axis_sign:
+          L_foot: 1
+          R_foot: 1
+  phone_alignment:
+    min_tracking_state: 2      # phone must be in tracking state NORMAL during the N-pose window
+    min_samples: 30            # phone frames needed inside the N window
+    max_tilt_residual_deg: 10.0  # |tilt| of (W<-device at N) x (AR<-device)^-1 above this -> warn (mount?)
+    refine_rotation: false     # estimate R_seg_phone from the N->B rotation of the mount segment
+  pivot_fit:                   # optional lever-arm refinement by a pivot fit
+    enabled: false
+    min_rotation_deg: 30.0
+    pose: P                    # calib_pose name of the pivot capture (segment rotates about its origin)
+
+# ---------------------------------------------------------------------------------------------
+# Yaw drift correction (SPEC 9.5).  Time constants in seconds; gates are validity conditions.
+# ---------------------------------------------------------------------------------------------
+drift:
+  enabled: true                # false -> delta_i = identity (comparison runs)
+  phone_yaw_tau_s: 20.0        # complementary filter: phone-anchored segment absolute yaw
+  phone_min_tracking_state: 2  # phone yaw anchor only while tracking is NORMAL
+  phone_max_rate_rads: 3.0     # gate: mount segment turning faster -> no phone yaw update (timing)
+  phone_max_error_deg: 45.0    # gate: larger phone-vs-IMU yaw disagreement is an outlier
+  hinge_tau_s: 30.0            # hinge-joint (knee/elbow) relative-yaw estimator
+  hinge_axis_vertical_max_deg: 30.0   # gate: hinge axis within this of vertical -> skip
+  hinge_min_flexion_deg: 15.0         # gate: joint nearly straight -> skip
+  hinge_min_angular_speed_rads: 0.3   # gate: |child - parent| angular speed must exceed this
+  hinge_min_sensitivity: 0.25  # gate: |d(hinge constraint)/d(yaw)| (0..1) below this -> skip
+  priors:                      # weak zero-mean priors on long-term relative twist: tau in seconds
+    # Steady-state yaw error of a prior edge ~ relative drift rate x tau.  60 s halves the yaw
+    # error of the 3.6 min dance with 1 % gyro scale error vs 300-600 s (docs/notes/solver.md);
+    # a real twist held much longer than tau is pulled toward zero.
+    pelvis_chest_tau_s: 60.0
+    shin_foot_tau_s: 60.0
+    forearm_hand_tau_s: 60.0
+    pelvis_thigh_tau_s: 60.0
+    chest_head_tau_s: 60.0     # used for the head when no phone anchors it
+    chest_upperarm_tau_s: 60.0 # the only link of each arm chain to the torso
+  max_correction_rate_deg_s: 2.0      # slew limit of delta_i(t)
+  freeze_at_rest: true         # no relative-yaw (hinge/prior/chain) updates on edges with a node at rest
+  chain_tau_s: 5.0             # low-pass of the chain.py corrections fed into the tree edges
+  max_lean_deg: 2.0            # bound of the accumulated lean correction per segment
+
+# ---------------------------------------------------------------------------------------------
+# Foot contacts (SPEC 9.6): SHOE-style detector with hysteresis.
+# ---------------------------------------------------------------------------------------------
+contacts:
+  min_stance_ms: 80.0          # minimum stance duration
+  window_ms: 30.0              # averaging window of the detector statistics (centred, look-ahead within the latency)
+  gyro_enter_rads: 0.6         # |gyro| below -> stance candidate
+  gyro_exit_rads: 1.0          # |gyro| above -> swing (hysteresis)
+  acc_dev_enter_ms2: 1.0       # | |a| - g | below -> stance candidate
+  acc_dev_exit_ms2: 4.0        # (heel-rise onset alone reaches ~3.3 m/s^2 at a top-of-foot node)
+  height_enter_m: 0.04         # foot height above the ground estimate below -> stance candidate
+  height_exit_m: 0.08
+  height_step_allowance_m: 0.25   # ... plus this much (a stair can be higher than the ground estimate)
+  pivot_switch_m: 0.01         # heel/ball height difference that moves the pinned point (heel <-> ball)
+  require_support: true        # never both feet in swing unless the pelvis is in free fall (flight)
+  stance_ignore_pitch_rate: true  # stance exit ignores rolling about the foot's lateral axis (heel rise)
+  foot_speed_enter_ms: 0.25    # kinematic foot speed (KF velocity + FK rates) below this: early stance entry
+  foot_speed_max_ms: 0.8       # kinematic foot speed above this: no stance entry
+  stationary_exit_factor: 2.0  # a stance foot slower than foot_speed_enter_ms needs acc_dev > factor x exit
+  shin_threshold_scale: 2.0    # gyro/acc thresholds x this when the shin node replaces the foot node
+  landing_height_m: 0.10       # when a flight ends, feet lower than this above ground land at once
+  flight_min_ms: 20.0          # pelvis free fall (root_kf.flight_acc_g) must last this long (counted through t_eval, look-ahead included)
+  fallback_to_shin: true       # use the shin node when the foot node is missing
+  fsr_hook: false              # reserved for insole pressure sensors (Contacts.feed_fsr)
+  fsr_threshold: 0.5           # FSR stance probability above this -> stance
+  fsr_max_age_ms: 50.0         # older FSR readings are ignored
+
+# ---------------------------------------------------------------------------------------------
+# Root position Kalman filter (SPEC 9.7).
+# ---------------------------------------------------------------------------------------------
+root_kf:
+  gravity_ms2: 9.80665
+  accel_noise_ms2: 0.8         # process noise: pelvis acceleration std
+  phone_sigma_m: 0.02          # Update A noise, ~2 cm
+  phone_limited_inflation: 5.0 # sigma multiplier while the phone reports `limited`
+  innovation_gate_chi2: 11.34  # 3 DOF, 99 %: larger normalised innovation -> noise inflated by NIS/gate (soft)
+  innovation_gate_hard_factor: 25.0   # NIS > gate x this: rejected as an outlier
+  pin_follow_soft_gate: true   # a soft-gated phone update shifts the stance pins horizontally (phone wins)
+  stance_sigma_base_m: 0.01    # Update B noise right after a stance update
+  stance_sigma_growth_m_per_s: 0.02   # grows with time since the last phone update
+  zupt_sigma_ms: 0.05          # zero-velocity pseudo-measurement for the stance foot
+  zupt_sigma_rate_factor: 0.1  # ... plus this x sum|omega_b x r_b| of pelvis/thigh/shin/foot (terms nearly cancel)
+  flight_acc_g: 0.3            # no contact and |a_pelvis| below this many g -> predict only
+  ground_follow_phone: true    # ground height follows the phone-derived root (stairs)
+  initial_pos_sigma_m: 0.05
+  initial_vel_sigma_ms: 0.5
+  flight_accel_noise_ms2: 0.3  # process noise in flight (ballistic)
+  no_accel_noise_ms2: 3.0      # process noise when neither pelvis nor chest acceleration is available
+  secondary_phone_sigma_factor: 2.0   # the non-preferred phone's sigma x this (both fused)
+  phone_gate_reset_s: 1.0      # phone rejected by the gate this long -> accept it, re-init position
+  stance_sigma_max_m: 0.05     # cap of the growing stance noise
+  ground_snap_m: 0.08          # a new stance within this of the ground height is on the ground (smaller "steps" are noise)
+  phone_ground_max_age_s: 0.5  # the ground follows the phone only if a phone update is this recent
+  no_phone_steps: false        # without phone: false = ground held at the last stance height (SPEC 9.7)
+  stats_window_s: 2.0          # window of the innovation statistics in PoseFrame.stats
+
+# ---------------------------------------------------------------------------------------------
+# Chain consistency (SPEC 9.8): damped least squares, bounded corrections feeding drift.py.
+# ---------------------------------------------------------------------------------------------
+chain:
+  enabled: true
+  damping: 0.1                 # Levenberg-Marquardt lambda (m^2)
+  max_yaw_correction_deg: 2.0
+  max_lean_correction_deg: 1.0
+  min_residual_m: 0.01         # ignore residuals below this
+  lean: true                   # also estimate lean (tilt) corrections of pelvis / thigh / shin
+  max_residual_m: 0.25         # larger residuals are not plausible orientation errors: skip
+  min_stance_ms: 100.0         # a stance must be this old before its residual is used
+
+# ---------------------------------------------------------------------------------------------
+# Pipeline orchestration (SPEC 9.2, 9.9): mocap/pipeline.py.
+# ---------------------------------------------------------------------------------------------
+pipeline:
+  pre_calibration_output: true # emit PoseFrames before calibration (identity calib, stats calibrated=0)
+  online_calibration: true     # (re)solve the calibration from calib_pose events as they arrive
+  calibration_file: null       # calibration JSON loaded at start (relative paths: config directory)
+  imu_vector_delay_ms: 4.0     # acc/gyr are means of the 5 samples (2 ms) ending at the stamp -> centre 4 ms earlier
+  phone_time_offset_ms: 0.0    # capture -> timestamp delay of the phone poses (added to their times)
+  stats_period_ticks: 10       # per-node loss/latency statistics recomputed every n ticks
+  realign_window_s: 0.5        # after an AR world reset: averaging window of the re-alignment
+  realign_on_start: false      # supplied calibration from another session: align phone worlds at start
+  node_hold_ms: 200.0          # a node data gap this short keeps the node's last orientation (valid=False) instead of the parent's

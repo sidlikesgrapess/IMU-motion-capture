@@ -1,0 +1,14 @@
+schema_version = "1.0.0"
+
+id = "mocap_live"
+version = "1.0.0"
+name = "Mocap Live"
+tagline = "Live IMU mocap (MPOS UDP) to armature, shape keys and keyframes"
+maintainer = "imu-mocap-suit"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+network = "Receives the MPOS pose stream over UDP from the mocap host"

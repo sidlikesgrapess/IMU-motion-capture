@@ -1,0 +1,7 @@
+{
+  "name": "rx_logic",
+  "version": "1.0.0",
+  "description": "Receiver logic without hardware dependencies: de-dup, link statistics.",
+  "frameworks": "*",
+  "platforms": "*"
+}

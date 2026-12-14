@@ -1,0 +1,181 @@
+# config/sim.yaml -- simulator parameters (SPEC 9.10), read by mocap/sim/params.py.
+#
+# Not part of mocap.config.Config (the pipeline never reads it).  Same strict rules: unknown keys
+# raise.  Every value has a default in params.py equal to the value here.  `--clean` on the CLI
+# zeroes all sensor errors, link loss and phone noise (params.CLEAN_OVERRIDES).
+
+timing:
+  imu_hz: 500                  # node IMU + VQF rate
+  gt_decimation: 5             # ground truth stored at every 5th IMU sample = the 10 ms node instants
+  preroll_s: 3.0               # static N-pose before t=0 for VQF warm-up (not emitted)
+  lead_in_s: 0.5               # log starts this long before the first node sample
+  tail_s: 0.3
+  host_start_us: 5000000000    # host monotonic clock at the log start ...
+  host_start_jitter_us: 1000000000   # ... plus a seeded random amount up to this
+
+# MPU6050-like errors.  "raw" errors are what the chip has; the node firmware's calibration
+# (gyro bias at rest, temperature table, 6-position accel cal, gyro scale turns) leaves the
+# `cal_*_residual` part.  Noise std values are per 500 Hz sample (DLPF_CFG=1, ~188 Hz).
+imu:
+  gyro_noise_dps: 0.07
+  accel_noise_mg: 6.0
+  gyro_bias_dps: 2.0
+  gyro_bias_tempco_dps_per_c: 0.03
+  gyro_scale_error: 0.03       # up to +-3 % per axis (SPEC 2)
+  accel_bias_mg: 40.0
+  accel_scale_error: 0.02
+  temp_start_c: 27.0
+  temp_rise_c: 8.0
+  temp_tau_s: 400.0
+  temp_spread_c: 2.0
+  powered_s: 60.0              # nodes were switched on this long before the session
+  cal_gyro_bias_residual_dps: 0.04
+  cal_gyro_scale_residual: 0.002
+  cal_tempco_residual_fraction: 0.2
+  cal_accel_bias_residual_mg: 8.0
+  cal_accel_scale_residual: 0.003
+  lever_jitter_m: 0.01
+
+node:
+  batt_start_v: 4.1
+  batt_start_spread_v: 0.05
+  batt_drain_v_per_h: 0.25
+  rssi_min_dbm: -72
+  rssi_max_dbm: -45
+  rssi_noise_db: 2.0
+  random_yaw: true             # extra random yaw of every node's VQF world frame Wi
+  vqf_rest_bias: true
+  vqf_motion_bias: true
+
+radio:
+  frame_loss_min: 0.0          # per-node NODE_FRAME loss, uniform in [min, max] ...
+  frame_loss_max: 0.03         # ... every sample travels in 2 frames, so single losses are hidden
+  loss_burst_len: 1.5          # mean burst length in frames (Gilbert-Elliott; 1 = independent)
+  tx_processing_us: 150
+  airtime_us: 250
+  rx_drift_ppm_std: 25.0
+  uart_baud: 921600
+  uart_bits_per_byte: 10
+  usb_latency_us: 1000
+  usb_jitter_us: 800.0
+  usb_spike_prob: 0.002
+  usb_spike_us: 15000.0
+
+phone:
+  rate_hz: 60.0
+  frame_jitter_ms: 0.5
+  pos_noise_m: 0.002
+  rot_noise_deg: 0.15
+  drift_pos_m_per_sqrt_s: 0.0008
+  drift_yaw_deg_per_sqrt_s: 0.03
+  limited_noise_factor: 5.0
+  clock_offset_min_s: 100.0
+  clock_offset_max_s: 50000.0
+  clock_drift_ppm_std: 20.0
+  latency_ms: 25.0
+  jitter_ms: 4.0
+  loss: 0.01
+  ping_one_way_ms: 2.5
+  ping_jitter_ms: 2.0
+  ping_loss: 0.02
+  reply_processing_ms: 0.3
+  dropout_rate_per_min: 0.0    # tracking dropouts during the motion (Poisson); CLI --dropouts
+  dropout_min_s: 0.3
+  dropout_max_s: 1.5
+  dropout_not_available_fraction: 0.3
+  world_reset_after_dropout_fraction: 0.0
+  mount_rot_error_deg: 0.0     # true mount vs nominal R_seg_phone (network.yaml)
+  mount_pos_error_m: 0.0
+  origin_range_m: 3.0
+  blendshape_rate_hz: 0.4
+  blink_period_s: 4.0
+  blink_duration_s: 0.15
+
+# Calibration sequence N -> B -> N -> C -> N (docs/calibration.md has the operator script).
+calib:
+  n_first_hold_s: 3.6
+  hold_s: 2.6
+  transition_s: 1.2
+  tiptoe_transition_s: 0.8
+  window_margin_s: 0.2
+  operator_delay_s: 0.3
+  b_crouch_m: 0.12
+  b_hip_back_m: 0.05
+  b_pelvis_tilt_deg: 30.0
+  b_chest_tilt_deg: 35.0
+  b_head_tilt_deg: 35.0
+  b_arm_raise_deg: 90.0
+  c_heel_raise_deg: 32.0
+  pose_noise_deg: 0.0
+
+walk:
+  step_length_m: 0.55
+  step_time_s: 0.55
+  double_support_fraction: 0.25
+  pelvis_drop_m: 0.05
+  settle_s: 0.8
+  bob_m: 0.012
+  sway_m: 0.025
+  swing_clearance_m: 0.06
+  arm_swing_deg: 25.0
+  elbow_bend_deg: 15.0
+  torso_twist_deg: 6.0
+  square_side_m: 5.0
+  corner_steps: 2
+  stair_count: 4
+  stair_rise_m: 0.17
+  stair_run_m: 0.30
+  stair_approach_steps: 2
+  stair_clearance_m: 0.10
+
+jump:
+  count: 3
+  height_m: 0.25
+  crouch_m: 0.15
+  crouch_s: 0.6
+  recover_s: 0.7
+  rest_s: 0.8
+  arm_swing_deg: 60.0
+
+dance:
+  side_step_m: 0.35
+  step_time_s: 0.6
+  arm_swing_deg: 70.0
+  arm_rate_hz: 1.2
+  torso_twist_deg: 25.0
+  spin_turns: 2.0
+  spin_time_s: 1.6
+  releve_deg: 30.0
+  windmill_hz: 1.0
+  windmill_s: 4.0
+  head_nod_deg: 15.0
+
+elbow:
+  angles_deg: [0.0, 30.0, 60.0, 90.0, 120.0, 60.0, 0.0]
+  hold_s: 1.0
+  transition_s: 0.8
+  upperarm_raise_deg: 30.0
+
+static:
+  duration_s: 10.0
+  sway_deg: 0.3
+  sway_hz: 0.25
+
+# Nominal node positions in their segment frames (m, segment origin as in mocap/skeleton.py, for a
+# 1.75 m subject; scaled by height/1.75).  N-pose axes: +X subject's left, -Y forward, +Z up.
+mount_points:
+  pelvis:     [0.0, 0.10, 0.06]     # sacrum
+  chest:      [0.0, -0.11, 0.17]    # sternum
+  head:       [0.0, 0.11, 0.10]     # back of helmet
+  L_thigh:    [0.09, 0.0, -0.21]    # lateral thigh
+  R_thigh:    [-0.09, 0.0, -0.21]
+  L_shin:     [0.0, -0.05, -0.17]   # front of tibia
+  R_shin:     [0.0, -0.05, -0.17]
+  L_upperarm: [0.05, 0.0, -0.16]    # lateral upper arm
+  R_upperarm: [-0.05, 0.0, -0.16]
+  L_forearm:  [0.035, 0.0, -0.20]   # dorsal wrist side (palms face the thighs)
+  R_forearm:  [-0.035, 0.0, -0.20]
+  L_foot:     [0.0, -0.06, -0.01]   # top of the foot
+  R_foot:     [0.0, -0.06, -0.01]
+  L_hand:     [0.025, 0.0, -0.05]   # back of the hand
+  R_hand:     [-0.025, 0.0, -0.05]

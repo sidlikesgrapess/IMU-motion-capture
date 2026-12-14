@@ -1,0 +1,121 @@
+# TEMPLATE -- not installed. Copy to <repo root>/.github/workflows/ios-build.yml to use it.
+# (This repo keeps it under ios/HeadCap/ci/ so it does nothing until you deliberately enable it.)
+#
+# What it does on a GitHub-hosted macOS runner:
+#   1. installs XcodeGen and generates HeadCap.xcodeproj from project.yml
+#   2. compiles the app for the iOS Simulator (no signing)
+#   3. runs the XCTest unit tests (HCAP encoder, HPNG/HPOG, blendshape order, tracking-code mapping)
+#   4. (optional job) builds an UNSIGNED .ipa artifact that you can re-sign on Windows with a sideloading
+#      tool (e.g. Sideloadly / AltStore) using a free Apple ID -- see README.md. Untested.
+#
+# Nothing here was run on the authoring machine (Windows). Expect to fix small things on first run
+# (simulator name, Xcode version selection).
+
+name: ios-build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios/HeadCap/**"
+  pull_request:
+    paths:
+      - "ios/HeadCap/**"
+
+jobs:
+  build-and-test:
+    runs-on: macos-15          # Xcode 16.x; use macos-26 if you want the Xcode 26 / iOS 26 SDK
+    defaults:
+      run:
+        working-directory: ios/HeadCap
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun simctl list devices available | head -n 40
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app (iOS Simulator, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project HeadCap.xcodeproj \
+            -scheme HeadCap \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build.log | tail -n 40
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          for rt,devs in d.items():
+              if 'iOS' in rt:
+                  for x in devs:
+                      if 'iPhone' in x['name'] and x['isAvailable']:
+                          print(x['udid']); sys.exit(0)
+          sys.exit('no iPhone simulator found')
+          ")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project HeadCap.xcodeproj \
+            -scheme HeadCap \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee test.log | tail -n 60
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-logs
+          path: |
+            ios/HeadCap/build.log
+            ios/HeadCap/test.log
+
+  unsigned-ipa:
+    # Optional: produces HeadCap-unsigned.ipa for re-signing with a free Apple ID (7-day certificate).
+    if: github.event_name == 'workflow_dispatch'
+    needs: build-and-test
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios/HeadCap
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Archive without signing
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project HeadCap.xcodeproj \
+            -scheme HeadCap \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/HeadCap.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tail -n 40
+      - name: Package .ipa
+        run: |
+          mkdir -p build/Payload
+          cp -R build/HeadCap.xcarchive/Products/Applications/HeadCap.app build/Payload/
+          (cd build && zip -qry HeadCap-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HeadCap-unsigned-ipa
+          path: ios/HeadCap/build/HeadCap-unsigned.ipa

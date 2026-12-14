@@ -1,0 +1,12 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+# MediaPipe model is downloaded by the user (see README), not committed
+/app/src/main/assets/face_landmarker.task

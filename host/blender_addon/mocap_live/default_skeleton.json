@@ -1,0 +1,517 @@
+{
+ "format": "mocap-skeleton",
+ "version": 1,
+ "height_m": 1.75,
+ "root_height_m": 0.9275,
+ "segments": [
+  "pelvis",
+  "chest",
+  "head",
+  "L_thigh",
+  "R_thigh",
+  "L_shin",
+  "R_shin",
+  "L_upperarm",
+  "R_upperarm",
+  "L_forearm",
+  "R_forearm",
+  "L_foot",
+  "R_foot",
+  "L_hand",
+  "R_hand"
+ ],
+ "bones": [
+  {
+   "name": "pelvis",
+   "parent": -1,
+   "offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tail": "spine",
+   "tail_offset": [
+    0.0,
+    0.0,
+    0.126
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 0
+   },
+   "unity": "Hips",
+   "bvh": "Hips"
+  },
+  {
+   "name": "spine",
+   "parent": 0,
+   "offset": [
+    0.0,
+    0.0,
+    0.126
+   ],
+   "tail": "chest",
+   "tail_offset": [
+    0.0,
+    0.0,
+    0.126
+   ],
+   "source": {
+    "kind": "slerp",
+    "a": 0,
+    "b": 1,
+    "t": 0.5
+   },
+   "unity": "Spine",
+   "bvh": "Spine"
+  },
+  {
+   "name": "chest",
+   "parent": 1,
+   "offset": [
+    0.0,
+    0.0,
+    0.126
+   ],
+   "tail": "neck",
+   "tail_offset": [
+    0.0,
+    0.0,
+    0.252
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 1
+   },
+   "unity": "Chest",
+   "bvh": "Chest"
+  },
+  {
+   "name": "neck",
+   "parent": 2,
+   "offset": [
+    0.0,
+    0.0,
+    0.252
+   ],
+   "tail": "head",
+   "tail_offset": [
+    0.0,
+    0.0,
+    0.091
+   ],
+   "source": {
+    "kind": "slerp",
+    "a": 1,
+    "b": 2,
+    "t": 0.5
+   },
+   "unity": "Neck",
+   "bvh": "Neck"
+  },
+  {
+   "name": "head",
+   "parent": 3,
+   "offset": [
+    0.0,
+    0.0,
+    0.091
+   ],
+   "tail": "head_end",
+   "tail_offset": [
+    0.0,
+    0.0,
+    0.2275
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 2
+   },
+   "unity": "Head",
+   "bvh": "Head"
+  },
+  {
+   "name": "L_shoulder",
+   "parent": 2,
+   "offset": [
+    0.0339938,
+    0.0,
+    0.252
+   ],
+   "tail": "L_upperarm",
+   "tail_offset": [
+    0.1926313,
+    0.0,
+    -0.021
+   ],
+   "source": {
+    "kind": "rigid",
+    "a": 1
+   },
+   "unity": "LeftShoulder",
+   "bvh": "LeftShoulder"
+  },
+  {
+   "name": "L_upperarm",
+   "parent": 5,
+   "offset": [
+    0.1926313,
+    0.0,
+    -0.021
+   ],
+   "tail": "L_forearm",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.3255
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 7
+   },
+   "unity": "LeftUpperArm",
+   "bvh": "LeftArm"
+  },
+  {
+   "name": "L_forearm",
+   "parent": 6,
+   "offset": [
+    0.0,
+    0.0,
+    -0.3255
+   ],
+   "tail": "L_hand",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.2555
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 9
+   },
+   "unity": "LeftLowerArm",
+   "bvh": "LeftForeArm"
+  },
+  {
+   "name": "L_hand",
+   "parent": 7,
+   "offset": [
+    0.0,
+    0.0,
+    -0.2555
+   ],
+   "tail": "L_hand_end",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.189
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 13
+   },
+   "unity": "LeftHand",
+   "bvh": "LeftHand"
+  },
+  {
+   "name": "R_shoulder",
+   "parent": 2,
+   "offset": [
+    -0.0339938,
+    0.0,
+    0.252
+   ],
+   "tail": "R_upperarm",
+   "tail_offset": [
+    -0.1926313,
+    0.0,
+    -0.021
+   ],
+   "source": {
+    "kind": "rigid",
+    "a": 1
+   },
+   "unity": "RightShoulder",
+   "bvh": "RightShoulder"
+  },
+  {
+   "name": "R_upperarm",
+   "parent": 9,
+   "offset": [
+    -0.1926313,
+    0.0,
+    -0.021
+   ],
+   "tail": "R_forearm",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.3255
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 8
+   },
+   "unity": "RightUpperArm",
+   "bvh": "RightArm"
+  },
+  {
+   "name": "R_forearm",
+   "parent": 10,
+   "offset": [
+    0.0,
+    0.0,
+    -0.3255
+   ],
+   "tail": "R_hand",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.2555
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 10
+   },
+   "unity": "RightLowerArm",
+   "bvh": "RightForeArm"
+  },
+  {
+   "name": "R_hand",
+   "parent": 11,
+   "offset": [
+    0.0,
+    0.0,
+    -0.2555
+   ],
+   "tail": "R_hand_end",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.189
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 14
+   },
+   "unity": "RightHand",
+   "bvh": "RightHand"
+  },
+  {
+   "name": "L_thigh",
+   "parent": 0,
+   "offset": [
+    0.167125,
+    0.0,
+    0.0
+   ],
+   "tail": "L_shin",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.42875
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 3
+   },
+   "unity": "LeftUpperLeg",
+   "bvh": "LeftUpLeg"
+  },
+  {
+   "name": "L_shin",
+   "parent": 13,
+   "offset": [
+    0.0,
+    0.0,
+    -0.42875
+   ],
+   "tail": "L_foot",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.4305
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 5
+   },
+   "unity": "LeftLowerLeg",
+   "bvh": "LeftLeg"
+  },
+  {
+   "name": "L_foot",
+   "parent": 14,
+   "offset": [
+    0.0,
+    0.0,
+    -0.4305
+   ],
+   "tail": "L_toe",
+   "tail_offset": [
+    0.0,
+    -0.13566,
+    -0.06825
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 11
+   },
+   "unity": "LeftFoot",
+   "bvh": "LeftFoot"
+  },
+  {
+   "name": "L_toe",
+   "parent": 15,
+   "offset": [
+    0.0,
+    -0.13566,
+    -0.06825
+   ],
+   "tail": "L_toe_end",
+   "tail_offset": [
+    0.0,
+    -0.07182,
+    0.0
+   ],
+   "source": {
+    "kind": "rigid",
+    "a": 11
+   },
+   "unity": "LeftToes",
+   "bvh": "LeftToeBase"
+  },
+  {
+   "name": "R_thigh",
+   "parent": 0,
+   "offset": [
+    -0.167125,
+    0.0,
+    0.0
+   ],
+   "tail": "R_shin",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.42875
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 4
+   },
+   "unity": "RightUpperLeg",
+   "bvh": "RightUpLeg"
+  },
+  {
+   "name": "R_shin",
+   "parent": 17,
+   "offset": [
+    0.0,
+    0.0,
+    -0.42875
+   ],
+   "tail": "R_foot",
+   "tail_offset": [
+    0.0,
+    0.0,
+    -0.4305
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 6
+   },
+   "unity": "RightLowerLeg",
+   "bvh": "RightLeg"
+  },
+  {
+   "name": "R_foot",
+   "parent": 18,
+   "offset": [
+    0.0,
+    0.0,
+    -0.4305
+   ],
+   "tail": "R_toe",
+   "tail_offset": [
+    0.0,
+    -0.13566,
+    -0.06825
+   ],
+   "source": {
+    "kind": "segment",
+    "a": 12
+   },
+   "unity": "RightFoot",
+   "bvh": "RightFoot"
+  },
+  {
+   "name": "R_toe",
+   "parent": 19,
+   "offset": [
+    0.0,
+    -0.13566,
+    -0.06825
+   ],
+   "tail": "R_toe_end",
+   "tail_offset": [
+    0.0,
+    -0.07182,
+    0.0
+   ],
+   "source": {
+    "kind": "rigid",
+    "a": 12
+   },
+   "unity": "RightToes",
+   "bvh": "RightToeBase"
+  }
+ ],
+ "end_sites": [
+  {
+   "name": "head_end",
+   "parent": 4,
+   "offset": [
+    0.0,
+    0.0,
+    0.2275
+   ]
+  },
+  {
+   "name": "L_hand_end",
+   "parent": 8,
+   "offset": [
+    0.0,
+    0.0,
+    -0.189
+   ]
+  },
+  {
+   "name": "R_hand_end",
+   "parent": 12,
+   "offset": [
+    0.0,
+    0.0,
+    -0.189
+   ]
+  },
+  {
+   "name": "L_toe_end",
+   "parent": 16,
+   "offset": [
+    0.0,
+    -0.07182,
+    0.0
+   ]
+  },
+  {
+   "name": "R_toe_end",
+   "parent": 20,
+   "offset": [
+    0.0,
+    -0.07182,
+    0.0
+   ]
+  }
+ ]
+}

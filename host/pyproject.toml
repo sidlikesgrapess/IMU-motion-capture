@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mocap"
+version = "0.1.0"
+description = "Python host for the IMU motion-capture suit"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "scipy",
+    "pyyaml",
+    "python-osc",
+    "pyserial",
+    "cobs",
+    "vqf",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+]
+viz = [
+    "matplotlib",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["mocap*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["mocap"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+ignore = [
+    "N806",   # math code uses capitalised matrix names (R, T_world_phone)
+    "N803",
+    "N802",
+    "RUF002", # unicode in docstrings (x, deg, etc.) is intentional
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["N812"]  # tests alias the protocol module as `P`
+# Blender requires class names that follow bl_idname (MOCAP_LIVE_OT_*) and plain-set bl_options
+"blender_addon/*" = ["N801", "RUF012"]

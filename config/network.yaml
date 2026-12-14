@@ -1,0 +1,106 @@
+# config/network.yaml -- phones, UDP ports, outputs (SPEC sections 5.4-5.6, 8, 9.3, 9.11).
+#
+# Frame conventions used below (SPEC section 3): mocap world W is Z-up, the subject faces -Y, the
+# subject's left is +X.  Segment frames are aligned with W in the N-pose.
+
+udp:
+  bind_address: "0.0.0.0"      # host listens for HCAP / HPOG here
+  hcap_port: 39540             # phone -> host (HCAP v2 and HPOG replies)
+  ping_port: 39541             # host -> phone (HPNG); phones listen on this port
+  recv_buffer_bytes: 1048576   # SO_RCVBUF
+
+# Phone clock sync (SPEC section 5.5): HPNG pings, NTP-style offset from min-RTT samples.
+phone_sync:
+  ping_hz_initial: 5.0         # for the first `initial_duration_s`
+  initial_duration_s: 10.0
+  ping_hz: 1.0                 # afterwards
+  window_s: 30.0               # sliding window of ping results
+  min_samples: 3               # minimum HPOG replies before the offset is trusted
+
+# Pose stream to the Blender add-on / viz.py (MPOS v1, SPEC section 5.6).
+mpos:
+  enabled: true
+  host: 127.0.0.1
+  port: 39560
+  rate_hz: 100
+
+# Other outputs (SPEC section 9.11); implemented by host/mocap/outputs/ (docs/outputs.md).
+outputs:
+  vmc:
+    enabled: false
+    host: 127.0.0.1
+    port: 39539                # default VMC receiver port
+    rate_hz: 100               # decimated from the 100 Hz pose stream (100, 50, 33.3 ... -> integer ratio)
+    send_blendshapes: true
+    root_mode: floor           # floor: /VMC/Ext/Root/Pos = floor point under the pelvis, Hips carries
+                               #        the height; hips: Root/Pos = pelvis, Hips local position 0
+    blend_name_style: arkit    # arkit (eyeBlinkLeft) | pascal (EyeBlinkLeft)
+    rest_arm_abduction_deg: 90 # receiver rest pose: arm angle from vertical (90 = T-pose, Unity humanoid)
+  bvh:
+    enabled: false
+    directory: recordings
+    rate_hz: 100
+    units: m                   # m | cm (Blender import: scale 1 for m, 0.01 for cm)
+    rest_pose: N               # N (calibration rest pose, arms down) | T (arms out)
+    rotation_order: ZXY        # BVH Euler channel order
+    file_prefix: capture
+  viz:
+    fps: 30
+    trail_s: 5.0
+    view_radius_m: 1.5
+
+# ---------------------------------------------------------------------------------------------
+# Phones.  Each phone is rigidly attached to one body segment.
+#
+#   device          0 = iOS/ARKit, 1 = Android/ARCore (HCAP `device` byte; also identifies the phone)
+#   mount_segment   one of mocap.types.SEGMENTS
+#   role            root_yaw  - provides the root-position update and the absolute yaw anchor
+#                   face_head - provides head anchoring and the 52 ARKit blendshapes
+#                   aux       - logged and used for yaw anchoring only
+#   R_seg_phone     NOMINAL rotation phone-device-frame -> segment frame, either a quaternion
+#                   [w, x, y, z] or a 3x3 matrix (list of rows).  Columns of the matrix are the
+#                   phone axes written in segment coordinates.  Refined during calibration.
+#   p_seg_phone     NOMINAL lever arm [x, y, z] m: position of the phone's reference point
+#                   (the origin of the HCAP T_world_phone frame) in the mount segment's frame,
+#                   measured from the segment origin defined by skeleton.py.  PLACEHOLDER values:
+#                   measure on the real rig; calibration can refine them by a pivot fit.
+#   enabled         false -> ignore this phone's packets
+#
+# Phone frames (what T_world_phone is):
+#   Android: the Android *device* frame (display rotation 0, natural portrait): +X = right edge of
+#            the screen, +Y = top edge, +Z = out of the screen.  Origin = ARCore camera origin.
+#   iOS:     ARKit rear-camera frame: +X = bottom edge (USB-C end), +Y = right edge, +Z = out of
+#            the screen (rear camera looks along -Z), see ios/HeadCap/README.md.
+#
+# Both HCAP poses are converted Y-up -> Z-up at ingestion (mocap.protocol.phone_frame_to_phone_sample:
+# point map for the position, math3d.yup_to_zup_quat_world_only for the rotation); the device frame
+# axes themselves are NOT re-labelled by that conversion (it is a change of the *world* basis only),
+# so PhoneSample.quat and the matrices below are expressed in the original device axes.
+# ---------------------------------------------------------------------------------------------
+phones:
+  # OnePlus 11 on the chest, portrait, top edge up, screen facing the wearer's chest, rear camera
+  # looking forward (-Y).  Device +X = wearer's right (-X seg), +Y = up (+Z seg), +Z = back (+Y seg).
+  - name: oneplus11
+    device: 1
+    mount_segment: chest
+    role: root_yaw
+    enabled: true
+    R_seg_phone:
+      - [-1.0, 0.0, 0.0]
+      - [ 0.0, 0.0, 1.0]
+      - [ 0.0, 1.0, 0.0]
+    p_seg_phone: [0.0, -0.12, 0.10]    # placeholder: ~12 cm in front of, 10 cm above the chest-segment origin (mid-sternum; 0.25 was above the neck)
+
+  # iPhone 17 on a helmet boom, portrait, top edge up, screen facing the wearer's face, rear camera
+  # looking forward.  Camera +X = wearer down, +Y = wearer right, +Z = wearer back
+  # (matrix taken from ios/HeadCap/README.md, not verified on a real mount).
+  - name: iphone17
+    device: 0
+    mount_segment: head
+    role: face_head
+    enabled: true
+    R_seg_phone:
+      - [ 0.0, -1.0, 0.0]
+      - [ 0.0,  0.0, 1.0]
+      - [-1.0,  0.0, 0.0]
+    p_seg_phone: [0.0, -0.40, 0.12]    # placeholder: rear camera ~40 cm in front of the head-segment origin

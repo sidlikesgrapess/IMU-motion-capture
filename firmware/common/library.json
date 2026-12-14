@@ -1,0 +1,12 @@
+{
+  "name": "mocap_common",
+  "version": "1.0.0",
+  "description": "IMU mocap suit wire protocol (SPEC 5.1-5.3), CRC-16/CCITT-FALSE and COBS. Shared by node, receiver and native tests.",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": ".",
+    "includeDir": ".",
+    "srcFilter": ["+<*.cpp>"]
+  }
+}

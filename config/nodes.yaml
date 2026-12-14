@@ -1,0 +1,85 @@
+# config/nodes.yaml -- IMU nodes, radio/TDMA constants, receiver serial link.
+#
+# Loaded by mocap.config.Config (host/mocap/config.py).  Unknown keys are rejected by the typed
+# loader, so add new keys to the matching dataclass there too.  Units are in the key names
+# (_us, _ms, _s, _hz, _v, _m, _deg).  Wire-format constants that can never change without a new
+# protocol version (struct layouts, Q14 scale, CRC) live in mocap/protocol.py, NOT here.
+
+# ---------------------------------------------------------------------------------------------
+# Node map (SPEC section 2).  Index in this list == node_id == segment index == TDMA slot.
+# `enabled: false` makes the host ignore that node (the segment then inherits its parent's
+# orientation, like a node that is missing at runtime).  The order and the segment names are
+# validated against mocap.types.SEGMENTS.
+# ---------------------------------------------------------------------------------------------
+nodes:
+  - {id: 0,  segment: pelvis,     mount: sacrum,                        enabled: true}
+  - {id: 1,  segment: chest,      mount: sternum / upper back,          enabled: true}
+  - {id: 2,  segment: head,       mount: back of helmet / headband,     enabled: true}
+  - {id: 3,  segment: L_thigh,    mount: lateral thigh,                 enabled: true}
+  - {id: 4,  segment: R_thigh,    mount: lateral thigh,                 enabled: true}
+  - {id: 5,  segment: L_shin,     mount: front of tibia,                enabled: true}
+  - {id: 6,  segment: R_shin,     mount: front of tibia,                enabled: true}
+  - {id: 7,  segment: L_upperarm, mount: lateral upper arm,             enabled: true}
+  - {id: 8,  segment: R_upperarm, mount: lateral upper arm,             enabled: true}
+  - {id: 9,  segment: L_forearm,  mount: dorsal wrist side of forearm,  enabled: true}
+  - {id: 10, segment: R_forearm,  mount: dorsal wrist side of forearm,  enabled: true}
+  - {id: 11, segment: L_foot,     mount: top of foot / shoe,            enabled: true}
+  - {id: 12, segment: R_foot,     mount: top of foot / shoe,            enabled: true}
+  - {id: 13, segment: L_hand,     mount: back of hand,                  enabled: true}
+  - {id: 14, segment: R_hand,     mount: back of hand,                  enabled: true}
+
+# ---------------------------------------------------------------------------------------------
+# TDMA / timing (SPEC section 5.2).  Node i transmits when
+#   t_sync mod frame_us == i * slot_us + guard_us.
+# Validated: n_slots * slot_us == frame_us.
+# ---------------------------------------------------------------------------------------------
+tdma:
+  n_slots: 16                  # slot 15 is spare
+  frame_us: 20000              # one TDMA frame
+  slot_us: 1250                # one slot
+  guard_us: 100                # TX guard inside the slot
+  sample_period_us: 10000      # node sample grid: 100 Hz, instants are multiples of this
+  beacon_period_ms: 100        # receiver -> nodes BEACON
+  time_frame_period_ms: 50     # receiver -> host TIME frame
+  status_period_ms: 1000       # receiver -> host STATUS frame
+  espnow_channel: 1            # Wi-Fi channel shared by receiver and nodes (firmware setting)
+  samples_per_frame: 4         # NODE_FRAME carries up to 4 samples (2 new + 2 redundant)
+
+# ---------------------------------------------------------------------------------------------
+# Receiver serial link (SPEC section 5.3).  `url`, when set, wins over `port` and is passed to
+# serial.serial_for_url(), e.g. "socket://127.0.0.1:39570" for the simulator (tools/sim_stream.py).
+# ---------------------------------------------------------------------------------------------
+serial:
+  port: COM3                   # Windows COM port or /dev/ttyUSB0 ...
+  url: null
+  baud: 921600                 # 8N1
+  read_timeout_s: 0.05
+  reconnect_delay_s: 1.0       # wait before re-opening a lost port
+  read_chunk_bytes: 4096
+
+# ---------------------------------------------------------------------------------------------
+# IMU / node hardware constants (SPEC section 1) -- informational for the host and the simulator.
+# ---------------------------------------------------------------------------------------------
+imu:
+  chip: MPU6050
+  accel_range_g: 16            # +-16 g  (2048 LSB/g)
+  gyro_range_dps: 2000         # +-2000 dps (16.4 LSB/dps)
+  fusion_rate_hz: 500          # VQF rate on the node
+  output_rate_hz: 100          # rate of the samples on the wire
+  saturation_fraction: 0.98    # saturation flag threshold, fraction of full scale
+
+# ---------------------------------------------------------------------------------------------
+# Battery (the SAMPLE `batt` byte is 20 mV/LSB, see protocol.BATT_V_PER_LSB).
+# ---------------------------------------------------------------------------------------------
+battery:
+  low_v: 3.50                  # "low battery" warning threshold per cell
+  critical_v: 3.30
+  full_v: 4.20
+
+# ---------------------------------------------------------------------------------------------
+# Node liveness as seen by the host.
+# ---------------------------------------------------------------------------------------------
+liveness:
+  stale_ms: 100                # no sample for this long -> node marked not valid in PoseFrame
+  lost_ms: 2000                # no sample for this long -> node reported "lost" in stats / UI
+  max_seq_gap: 50              # larger seq jumps are treated as a node restart, not as loss

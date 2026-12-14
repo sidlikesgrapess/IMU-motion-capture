@@ -1,0 +1,6 @@
+HeadCap.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+*.xcarchive
+.DS_Store
